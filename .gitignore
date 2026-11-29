@@ -1,0 +1,10 @@
+# Jamais de données en clair dans ce dépôt public
+*.pdf
+*.doc
+*.docx
+*.png
+!icons/*.png
+work/
+extractions/
+__pycache__/
+.pw

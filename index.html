@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planning de la troupe</title>
+<meta name="description" content="Postes de Grégoire et Camille, crèche de Suzanne — jour, semaine, mois.">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16171a" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="La troupe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Écran de déverrouillage -->
+<section id="lock" class="lock" hidden>
+  <div class="lock-card">
+    <div class="logo" aria-hidden="true"><span class="dot g"></span><span class="dot c"></span><span class="dot s"></span></div>
+    <h1>Planning de la troupe</h1>
+    <p class="muted">Les données sont chiffrées. Entrez le mot de passe de la famille.</p>
+    <form id="lock-form" autocomplete="on">
+      <input type="text" name="username" value="troupe" autocomplete="username" hidden>
+      <input id="pw" type="password" name="password" autocomplete="current-password" placeholder="Mot de passe" required>
+      <label class="check"><input id="remember" type="checkbox" checked> Se souvenir sur cet appareil</label>
+      <button type="submit" class="btn primary" id="unlock-btn">Déverrouiller</button>
+      <p id="lock-err" class="err" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- Application -->
+<main id="app" hidden>
+  <header class="top">
+    <div class="row">
+      <h1 class="title"><span class="logo sm" aria-hidden="true"><span class="dot g"></span><span class="dot c"></span><span class="dot s"></span></span> La troupe</h1>
+      <div class="seg" role="tablist" aria-label="Vue">
+        <button role="tab" data-view="day">Jour</button>
+        <button role="tab" data-view="week">Semaine</button>
+        <button role="tab" data-view="month">Mois</button>
+      </div>
+    </div>
+    <div class="row nav">
+      <button class="icon-btn" id="prev" aria-label="Précédent">‹</button>
+      <button class="period" id="period-label"></button>
+      <button class="icon-btn" id="next" aria-label="Suivant">›</button>
+      <button class="btn small" id="today">Aujourd’hui</button>
+    </div>
+    <div class="row chips" role="group" aria-label="Personnes affichées">
+      <button class="chip g" data-person="gregoire" aria-pressed="true">Grégoire</button>
+      <button class="chip c" data-person="camille" aria-pressed="true">Camille</button>
+      <button class="chip s" data-person="suzanne" aria-pressed="true">Suzanne</button>
+    </div>
+  </header>
+
+  <div id="view" class="view"></div>
+
+  <footer class="foot">
+    <span id="updated"></span>
+    <button class="link" id="lock-btn">Verrouiller</button>
+  </footer>
+</main>
+
+<div id="loading" class="loading">Chargement…</div>
+
+<script src="app.js"></script>
+</body>
+</html>
