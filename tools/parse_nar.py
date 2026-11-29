@@ -27,7 +27,7 @@ from datetime import date, timedelta
 import pdfplumber
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import JOURS, month_from_text, save_extraction, year_from_text  # noqa: E402
+from common import JOURS, day_kind, month_from_text, save_extraction, year_from_text  # noqa: E402
 
 COLUMNS = [
     ("rea", "Réa 1"), ("rea", "Réa 2"), ("rea", "Réa 3"),
@@ -207,7 +207,81 @@ def parse(path: str, initials: str):
                     e["note"] = note
                 entries.append(e)
         result[cur.isoformat()] = entries
-    return result
+    return add_hours(result)
+
+
+# Horaires des postes (document « Postes de l'unité en temps médical continu », Chronos nov. 2026)
+#   clé -> (matin, après-midi, journée)
+HORAIRES_JOUR = {
+    "Réa 1": (("08:30", "13:30"), ("13:30", "18:30"), ("08:30", "18:30")),
+    "Réa 2": (("08:30", "13:30"), ("13:30", "17:30"), ("08:30", "17:30")),
+    "Réa 3": (("08:30", "15:00"), ("08:30", "15:00"), ("08:30", "15:00")),
+    "Bloc 1": (("07:30", "13:00"), ("13:00", "18:30"), ("07:30", "18:30")),
+    "Bloc 2": (("07:30", "13:00"), ("13:00", "18:30"), ("07:30", "18:30")),
+    "Bloc 3": (("07:30", "13:30"), ("07:30", "13:30"), ("07:30", "13:30")),
+    "Rx": (("07:30", "13:00"), ("13:30", "18:30"), ("07:30", "18:30")),
+}
+IDX = {"matin": 0, "apres-midi": 1, "jour": 2}
+
+
+def add_hours(days: dict) -> dict:
+    """Ajoute horaires et libellés lisibles, selon le type de jour (semaine, samedi, dimanche/férié).
+
+    Semaine : garde = poste de jour + garde de nuit 18h30 -> 8h30 ; astreinte = astreinte du soir
+    18h30-21h00. Samedi : garde 24 h (Réa 1 le matin + garde d'après-midi + nuit) ; astreinte =
+    Bloc 1 du samedi matin 8h30-13h30 + astreinte 14h30-21h00 (la colonne Réa 3 du samedi est ce
+    bloc d'astreinte). Dimanche et fériés : garde de jour + nuit 24 h ; astreinte 10h00-17h30 puis
+    18h30-21h00. Le lendemain d'une garde : repos de sécurité.
+    """
+    from datetime import date as _d, timedelta as _td
+    out = {}
+    for k, entries in days.items():
+        kind = day_kind(_d.fromisoformat(k))
+        types = {e["type"] for e in entries}
+        new = []
+        for e in entries:
+            e = dict(e)
+            lbl, t = e["label"], e["type"]
+            if t == "garde":
+                if kind == "semaine":
+                    e.update(label="Garde de nuit", period="nuit", start="18:30", end="08:30")
+                else:
+                    e.update(label="Garde 24 h", period="24h", start="08:30", end="08:30")
+                    if kind == "samedi":
+                        e["note"] = "Réa 1 le matin, puis garde d'après-midi et de nuit"
+            elif t == "astreinte":
+                if kind == "semaine":
+                    e.update(label="Astreinte du soir", period="jour", start="18:30", end="21:00")
+                elif kind == "samedi":
+                    e.update(label="Astreinte", start="08:30", end="21:00",
+                             note="Bloc 1 8h30–13h30 sur place, puis astreinte 14h30–21h00")
+                else:
+                    e.update(label="Astreinte", start="10:00", end="21:00",
+                             note="astreinte de jour 10h00–17h30, puis du soir 18h30–21h00")
+            elif kind != "semaine" and t == "rea" and ({"garde", "astreinte"} & types):
+                continue  # déjà inclus dans la garde / l'astreinte du week-end
+            elif t == "consult":
+                if e.get("period") == "matin":
+                    e["label"] = "Consultation du matin"
+                else:
+                    e.update(label="Consultation (CPA)", period="apres-midi", start="14:00", end="17:00")
+            elif lbl in HORAIRES_JOUR and kind == "semaine":
+                e["start"], e["end"] = HORAIRES_JOUR[lbl][IDX[e.get("period", "jour")]]
+                if lbl == "Bloc 3":
+                    e["period"] = "matin"
+                if lbl == "Rx":
+                    e["label"] = "Bloc de neuroradiologie (Rx)"
+            elif kind != "semaine" and t in ("rea", "radio"):
+                e.update(start="08:30", end="13:30" if t == "rea" else "13:00", period="matin")
+            new.append(e)
+        out[k] = new
+    # repos de sécurité le lendemain d'une garde (si rien d'autre n'est prévu ce jour-là)
+    for k, entries in list(out.items()):
+        if any(e["type"] == "garde" for e in entries):
+            nxt = (_d.fromisoformat(k) + _td(days=1)).isoformat()
+            if nxt in out and not out[nxt]:
+                out[nxt] = [{"type": "repos", "label": "Repos de sécurité", "period": "jour"}]
+    return out
 
 
 def main():

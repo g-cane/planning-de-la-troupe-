@@ -112,7 +112,12 @@ function fromIso(s) { const [y, m, d] = s.split('-').map(Number); return new Dat
 
 /* ---------- Mise en forme ---------- */
 function hm(t) { if (!t) return ''; const [h, m] = t.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; }
-function hours(e) { return e.start || e.end ? `${hm(e.start) || '?'}–${hm(e.end) || '?'}` : ''; }
+function hours(e, long) {
+  if (!e.start && !e.end) return '';
+  const overnight = e.start && e.end && e.end <= e.start;
+  if (overnight) return `${hm(e.start)} → ${hm(e.end)}${long ? ' le lendemain' : ''}`;
+  return `${hm(e.start) || '?'}–${hm(e.end) || '?'}`;
+}
 
 function shortCode(e) {
   const p = { matin: ' m', 'apres-midi': ' ap', nuit: ' nuit' }[e.period] || '';
@@ -151,7 +156,7 @@ function renderDay() {
     else if (!info.e.length) body = `<div class="empty">${p.none}</div>`;
     else {
       body = info.e.map((e) => {
-        const sub = [PERIOD[e.period || 'jour'], hours(e), e.note].filter(Boolean).join(' · ');
+        const sub = [PERIOD[e.period || 'jour'], hours(e, true), e.note].filter(Boolean).join(' · ');
         return `<div class="entry"><span class="tag${HOT.has(e.type) ? ' hot' : ''}">${esc(tagText(e))}</span>
           <div><div class="main">${esc(e.type === 'creche' ? `Crèche ${hours(e)}` : e.label)}</div>
           ${sub && e.type !== 'creche' ? `<div class="sub">${esc(sub)}</div>` : ''}</div></div>`;
@@ -169,7 +174,8 @@ function summary(p, d) {
   if (!info.e.length) return `<span class="txt none">${p.id === 'suzanne' ? 'pas de crèche' : 'pas de poste'}</span>`;
   return `<span class="txt">${info.e.map((e) => {
     const t = e.type === 'creche' ? `Crèche ${hours(e)}`
-      : e.label + (PERIOD[e.period || 'jour'] && e.type !== 'garde' && e.type !== 'astreinte' ? ` (${PERIOD[e.period]})` : '');
+      : HOT.has(e.type) ? e.label
+      : e.label + (hours(e) ? ` ${hours(e)}` : PERIOD[e.period || 'jour'] ? ` (${PERIOD[e.period]})` : '');
     return HOT.has(e.type) ? `<b class="hot">${esc(t)}</b>` : esc(t);
   }).join(' + ')}</span>`;
 }

@@ -118,7 +118,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wl { display: flex; gap: 8px; align-items: baseline; font-size: 14px; min-width: 0; }
 .wl .pdot { flex: none; width: 8px; height: 8px; border-radius: 50%; transform: translateY(-1px); }
 .wl.g .pdot { background: var(--g); } .wl.c .pdot { background: var(--c); } .wl.s .pdot { background: var(--s); }
-.wl .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl .txt { overflow-wrap: anywhere; }
 .wl .txt.none { color: var(--muted); }
 .wl .txt b.hot { color: var(--warn); }
 

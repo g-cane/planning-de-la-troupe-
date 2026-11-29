@@ -39,6 +39,9 @@ Pour chaque source, noter la **date du mail** (champ `date` de Gmail, ISO UTC) :
     --received 2026-10-31T10:25:29Z --source "planning Décembre 2026.pdf (planning NAR, mail du 31/10/2026)" \
     -o $WORK/ext/g_2026-12.json
   ```
+  Le script ajoute lui-même les horaires (tableau `HORAIRES_JOUR` de `parse_nar.py`, d'après
+  le document des postes TMC de l'unité), traite samedis, dimanches et fériés, et met un repos de
+  sécurité le lendemain d'une garde.
   Le script lève une erreur si la mise en page est inattendue : dans ce cas lire le PDF
   (`pdftotext -layout`) et écrire l'extraction à la main au format décrit dans `tools/common.py`.
 * Si le corps d'un mail du responsable du planning (ou un échange de garde) annonce une **modification** concernant
@@ -76,6 +79,10 @@ Pour chaque source, noter la **date du mail** (champ `date` de Gmail, ISO UTC) :
   | Week-end garde jour (+ nuit) | `garde`, period `jour` / `nuit` / `24h`                         |
   | Week-end astreinte jour+nuit | `{"type":"astreinte","label":"Astreinte (jour + nuit)","period":"24h"}` |
 
+* **Horaires** (document « Lire le planning » du service) : M = 08:30–13:30, AM = 13:30–18:30,
+  journée = 08:30–18:30 ; Garde Péd. = 18:30 → 08:30 ; week-end/férié : garde jour et astreinte
+  jour 08:30–18:30, garde nuit et astreinte nuit 18:30 → 08:30 (jour + nuit = 08:30 → 08:30, period
+  `24h`). Mettre `start`/`end` sur chaque entrée (sauf congé, repos, maladie).
 * Écrire **tous** les jours couverts par la quinzaine (liste vide si CC n'apparaît pas), dans
   `$WORK/ext/c_<AAAA-MM-JJ du 1er jour>.json`, avec `"received"` = date du mail de Camille.
   Bien vérifier CC vs CB vs CS (lettres proches sur le scan) en zoomant.
